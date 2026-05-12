@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>駅名クイズ200問</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:sans-serif;background:#f0f7ff;color:#222}
+header{background:#0ea5e9;color:white;text-align:center;padding:20px;font-size:32px;font-weight:bold}
+.layout{display:flex;justify-content:center;gap:20px;padding:20px}
+.ad-side{width:160px;min-height:600px;background:white;border-radius:14px;box-shadow:0 4px 12px #0002;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:bold;color:#777}
+.main{width:720px}
+.quiz-box,.bottom-ad,.final{background:white;border-radius:20px;padding:30px;box-shadow:0 8px 20px #0002;text-align:center}
+.bottom-ad{height:120px;margin-top:25px;display:flex;align-items:center;justify-content:center;font-size:26px;color:#777;font-weight:bold}
+.top-info{display:flex;justify-content:space-between;font-size:18px;font-weight:bold}
+.question{font-size:30px;font-weight:bold;margin:30px 0;line-height:1.5}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.choices button{border:none;border-radius:14px;padding:18px;font-size:18px;cursor:pointer;background:#dbeafe;font-weight:bold}
+.choices button:hover{background:#7dd3fc;transform:scale(1.03)}
+.correct{background:#22c55e!important;color:white}
+.wrong{background:#ef4444!important;color:white}
+.result{margin-top:25px;font-size:24px;font-weight:bold;min-height:40px}
+.final{display:none}
+.restart-btn{border:none;background:#0ea5e9;color:white;padding:16px 30px;border-radius:12px;font-size:20px;cursor:pointer}
+@media(max-width:1000px){
+.layout{flex-direction:column}
+.ad-side{width:100%;min-height:100px}
+.main{width:100%}
+.choices{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header>駅名クイズ200問</header>
+
+<div class="layout">
+  <div class="ad-side">広告エリア</div>
+
+  <div class="main">
+    <div class="quiz-box" id="quizBox">
+      <div class="top-info">
+        <div>問題 <span id="questionNum">1</span>/30</div>
+        <div>スコア: <span id="score">0</span></div>
+      </div>
+
+      <div class="question" id="question"></div>
+      <div class="choices" id="choices"></div>
+      <div class="result" id="result"></div>
+    </div>
+
+    <div class="final" id="finalScreen">
+      <h2>クイズ終了！</h2>
+      <div class="score" id="finalScore"></div>
+      <button class="restart-btn" onclick="restartQuiz()">もう一度遊ぶ</button>
+    </div>
+
+    <div class="bottom-ad">広告エリア</div>
+  </div>
+
+  <div class="ad-side">広告エリア</div>
+</div>
+
+<script>
+const stations = [
+{station:"東京駅",pref:"東京都",line:"JR山手線",spot:"丸の内"},
+{station:"新宿駅",pref:"東京都",line:"JR山手線",spot:"歌舞伎町"},
+{station:"渋谷駅",pref:"東京都",line:"JR山手線",spot:"スクランブル交差点"},
+{station:"池袋駅",pref:"東京都",line:"JR山手線",spot:"サンシャインシティ"},
+{station:"品川駅",pref:"東京都",line:"JR山手線",spot:"高輪ゲートウェイ"},
+{station:"上野駅",pref:"東京都",line:"JR山手線",spot:"上野公園"},
+{station:"秋葉原駅",pref:"東京都",line:"JR山手線",spot:"電気街"},
+{station:"浜松町駅",pref:"東京都",line:"JR山手線",spot:"東京タワー"},
+{station:"横浜駅",pref:"神奈川県",line:"JR東海道線",spot:"みなとみらい"},
+{station:"川崎駅",pref:"神奈川県",line:"JR東海道線",spot:"ラゾーナ川崎"},
+{station:"鎌倉駅",pref:"神奈川県",line:"JR横須賀線",spot:"鶴岡八幡宮"},
+{station:"小田原駅",pref:"神奈川県",line:"JR東海道新幹線",spot:"小田原城"},
+{station:"大宮駅",pref:"埼玉県",line:"JR京浜東北線",spot:"鉄道博物館"},
+{station:"浦和駅",pref:"埼玉県",line:"JR京浜東北線",spot:"埼玉県庁"},
+{station:"千葉駅",pref:"千葉県",line:"JR総武線",spot:"千葉公園"},
+{station:"舞浜駅",pref:"千葉県",line:"JR京葉線",spot:"東京ディズニーリゾート"},
+{station:"成田空港駅",pref:"千葉県",line:"成田スカイアクセス線",spot:"成田空港"},
+{station:"水戸駅",pref:"茨城県",line:"JR常磐線",spot:"偕楽園"},
+{station:"宇都宮駅",pref:"栃木県",line:"JR東北新幹線",spot:"宇都宮餃子"},
+{station:"高崎駅",pref:"群馬県",line:"JR高崎線",spot:"高崎白衣大観音"},
+
+{station:"札幌駅",pref:"北海道",line:"JR函館本線",spot:"札幌時計台"},
+{station:"函館駅",pref:"北海道",line:"JR函館本線",spot:"函館山"},
+{station:"旭川駅",pref:"北海道",line:"JR函館本線",spot:"旭山動物園"},
+{station:"新函館北斗駅",pref:"北海道",line:"北海道新幹線",spot:"北海道新幹線"},
+{station:"青森駅",pref:"青森県",line:"JR奥羽本線",spot:"ねぶたの家ワ・ラッセ"},
+{station:"八戸駅",pref:"青森県",line:"東北新幹線",spot:"八食センター"},
+{station:"盛岡駅",pref:"岩手県",line:"東北新幹線",spot:"盛岡冷麺"},
+{station:"仙台駅",pref:"宮城県",line:"東北新幹線",spot:"牛タン通り"},
+{station:"秋田駅",pref:"秋田県",line:"秋田新幹線",spot:"千秋公園"},
+{station:"山形駅",pref:"山形県",line:"山形新幹線",spot:"山寺"},
+{station:"福島駅",pref:"福島県",line:"東北新幹線",spot:"飯坂温泉"},
+
+{station:"新潟駅",pref:"新潟県",line:"上越新幹線",spot:"萬代橋"},
+{station:"長岡駅",pref:"新潟県",line:"上越新幹線",spot:"長岡花火"},
+{station:"富山駅",pref:"富山県",line:"北陸新幹線",spot:"富岩運河環水公園"},
+{station:"金沢駅",pref:"石川県",line:"北陸新幹線",spot:"鼓門"},
+{station:"福井駅",pref:"福井県",line:"北陸新幹線",spot:"恐竜広場"},
+{station:"甲府駅",pref:"山梨県",line:"JR中央本線",spot:"武田神社"},
+{station:"長野駅",pref:"長野県",line:"北陸新幹線",spot:"善光寺"},
+{station:"松本駅",pref:"長野県",line:"JR篠ノ井線",spot:"松本城"},
+{station:"岐阜駅",pref:"岐阜県",line:"JR東海道本線",spot:"金華山"},
+{station:"静岡駅",pref:"静岡県",line:"東海道新幹線",spot:"駿府城公園"},
+{station:"浜松駅",pref:"静岡県",line:"東海道新幹線",spot:"浜名湖"},
+{station:"名古屋駅",pref:"愛知県",line:"東海道新幹線",spot:"名古屋城"},
+{station:"豊橋駅",pref:"愛知県",line:"東海道新幹線",spot:"のんほいパーク"},
+{station:"津駅",pref:"三重県",line:"JR紀勢本線",spot:"三重県庁"},
+
+{station:"京都駅",pref:"京都府",line:"東海道新幹線",spot:"京都タワー"},
+{station:"大阪駅",pref:"大阪府",line:"JR大阪環状線",spot:"梅田"},
+{station:"新大阪駅",pref:"大阪府",line:"東海道新幹線",spot:"新幹線乗換"},
+{station:"天王寺駅",pref:"大阪府",line:"JR大阪環状線",spot:"あべのハルカス"},
+{station:"奈良駅",pref:"奈良県",line:"JR関西本線",spot:"奈良公園"},
+{station:"大津駅",pref:"滋賀県",line:"JR琵琶湖線",spot:"琵琶湖"},
+{station:"神戸駅",pref:"兵庫県",line:"JR神戸線",spot:"ハーバーランド"},
+{station:"三ノ宮駅",pref:"兵庫県",line:"JR神戸線",spot:"神戸三宮"},
+{station:"姫路駅",pref:"兵庫県",line:"山陽新幹線",spot:"姫路城"},
+{station:"和歌山駅",pref:"和歌山県",line:"JR阪和線",spot:"和歌山城"},
+
+{station:"岡山駅",pref:"岡山県",line:"山陽新幹線",spot:"後楽園"},
+{station:"倉敷駅",pref:"岡山県",line:"JR山陽本線",spot:"美観地区"},
+{station:"広島駅",pref:"広島県",line:"山陽新幹線",spot:"原爆ドーム"},
+{station:"宮島口駅",pref:"広島県",line:"JR山陽本線",spot:"厳島神社"},
+{station:"山口駅",pref:"山口県",line:"JR山口線",spot:"瑠璃光寺"},
+{station:"下関駅",pref:"山口県",line:"JR山陽本線",spot:"唐戸市場"},
+{station:"鳥取駅",pref:"鳥取県",line:"JR山陰本線",spot:"鳥取砂丘"},
+{station:"米子駅",pref:"鳥取県",line:"JR山陰本線",spot:"皆生温泉"},
+{station:"松江駅",pref:"島根県",line:"JR山陰本線",spot:"松江城"},
+{station:"出雲市駅",pref:"島根県",line:"JR山陰本線",spot:"出雲大社"},
+
+{station:"高松駅",pref:"香川県",line:"JR予讃線",spot:"栗林公園"},
+{station:"徳島駅",pref:"徳島県",line:"JR高徳線",spot:"阿波おどり会館"},
+{station:"松山駅",pref:"愛媛県",line:"JR予讃線",spot:"道後温泉"},
+{station:"高知駅",pref:"高知県",line:"JR土讃線",spot:"桂浜"},
+{station:"博多駅",pref:"福岡県",line:"山陽新幹線",spot:"博多ラーメン"},
+{station:"小倉駅",pref:"福岡県",line:"山陽新幹線",spot:"小倉城"},
+{station:"佐賀駅",pref:"佐賀県",line:"JR長崎本線",spot:"佐賀城跡"},
+{station:"長崎駅",pref:"長崎県",line:"西九州新幹線",spot:"グラバー園"},
+{station:"熊本駅",pref:"熊本県",line:"九州新幹線",spot:"熊本城"},
+{station:"大分駅",pref:"大分県",line:"JR日豊本線",spot:"別府温泉"},
+{station:"宮崎駅",pref:"宮崎県",line:"JR日豊本線",spot:"青島"},
+{station:"鹿児島中央駅",pref:"鹿児島県",line:"九州新幹線",spot:"桜島"},
+{station:"那覇空港駅",pref:"沖縄県",line:"ゆいレール",spot:"那覇空港"},
+{station:"県庁前駅",pref:"沖縄県",line:"ゆいレール",spot:"国際通り"}
+];
+
+function shuffle(array){
+  return array.sort(() => Math.random() - 0.5);
+}
+
+function makeChoices(correct,pool){
+  const wrongs = shuffle(pool.filter(x => x !== correct)).slice(0,3);
+  return shuffle([correct,...wrongs]);
+}
+
+const stationNames = stations.map(x=>x.station);
+const prefs = [...new Set(stations.map(x=>x.pref))];
+const lines = [...new Set(stations.map(x=>x.line))];
+const spots = [...new Set(stations.map(x=>x.spot))];
+
+let quizData = [];
+
+stations.forEach(item=>{
+  quizData.push({
+    q:`${item.station}がある都道府県は？`,
+    a:item.pref,
+    c:makeChoices(item.pref,prefs)
+  });
+
+  quizData.push({
+    q:`${item.pref}にある駅はどれ？`,
+    a:item.station,
+    c:makeChoices(item.station,stationNames)
+  });
+
+  quizData.push({
+    q:`${item.station}に関係が深い路線は？`,
+    a:item.line,
+    c:makeChoices(item.line,lines)
+  });
+
+  quizData.push({
+    q:`「${item.spot}」に近い・関係が深い駅は？`,
+    a:item.station,
+    c:makeChoices(item.station,stationNames)
+  });
+});
+
+quizData = quizData.slice(0,200);
+
+let currentQuestion = 0;
+let score = 0;
+const totalQuestions = 30;
+let shuffledQuiz = [];
+
+function startQuiz(){
+  shuffledQuiz = shuffle([...quizData]).slice(0,totalQuestions);
+  currentQuestion = 0;
+  score = 0;
+  document.getElementById("score").textContent = score;
+  showQuestion();
+}
+
+function showQuestion(){
+  const q = shuffledQuiz[currentQuestion];
+
+  document.getElementById("questionNum").textContent = currentQuestion + 1;
+  document.getElementById("question").textContent = q.q;
+  document.getElementById("result").textContent = "";
+
+  const choicesDiv = document.getElementById("choices");
+  choicesDiv.innerHTML = "";
+
+  shuffle([...q.c]).forEach(choice=>{
+    const btn = document.createElement("button");
+    btn.textContent = choice;
+    btn.onclick = () => checkAnswer(btn,choice,q.a);
+    choicesDiv.appendChild(btn);
+  });
+}
+
+function checkAnswer(button,selected,correct){
+  const buttons = document.querySelectorAll(".choices button");
+
+  buttons.forEach(btn=>{
+    btn.disabled = true;
+    if(btn.textContent === correct){
+      btn.classList.add("correct");
+    }
+  });
+
+  if(selected === correct){
+    score++;
+    document.getElementById("score").textContent = score;
+    document.getElementById("result").textContent = "正解！";
+    button.classList.add("correct");
+  }else{
+    document.getElementById("result").textContent = "不正解！ 正解は " + correct;
+    button.classList.add("wrong");
+  }
+
+  setTimeout(()=>{
+    currentQuestion++;
+
+    if(currentQuestion < totalQuestions){
+      showQuestion();
+    }else{
+      showFinal();
+    }
+  },1200);
+}
+
+function showFinal(){
+  document.getElementById("quizBox").style.display = "none";
+  document.getElementById("finalScreen").style.display = "block";
+  document.getElementById("finalScore").textContent =
+    totalQuestions + "問中 " + score + "問正解！";
+}
+
+function restartQuiz(){
+  document.getElementById("quizBox").style.display = "block";
+  document.getElementById("finalScreen").style.display = "none";
+  startQuiz();
+}
+
+console.log("総問題数:", quizData.length);
+
+startQuiz();
+</script>
+
+</body>
+</html>
